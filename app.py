@@ -1,0 +1,484 @@
+import code_generate
+import random
+from flask import Flask,render_template,url_for,redirect,flash,request
+from flask_sqlalchemy import SQLAlchemy
+from flask_bootstrap import Bootstrap
+from flask_login import current_user,login_user,logout_user,LoginManager,UserMixin,login_required
+from forms import *
+#from database import *
+import time
+import os
+from itsdangerous import TimedSerializer as Serializer
+from flask_mail import Mail,Message
+from functools import cmp_to_key
+
+app=Flask(__name__)
+bootstrap=Bootstrap(app)
+basedir=os.path.abspath(os.getcwd())
+if not os.path.exists(os.path.join(basedir,"_internal","static")):
+    os.mkdir(os.path.join(basedir,"_internal","static"))
+app.config["SQLALCHEMY_DATABASE_URI"]=\
+"sqlite:///"+os.path.join(basedir,"data.sqlite")
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"]=False
+app.config["SECRET_KEY"]="nosecretkey"
+db=SQLAlchemy(app)
+if not os.path.exists(os.path.join(basedir,"generated.txt")):
+    file=open("generated.txt","w")
+    file.write("")
+    file.close()
+login_manager=LoginManager()
+login_manager.init_app(app)
+login_manager.login_view="loginpage"
+app.config.update(  
+    MAIL_SERVER='smtp.163.com',  
+    MAIL_PORT=587,  
+    MAIL_USE_SSL=True,  
+    MAIL_USERNAME='notehelper2023@163.com',  
+    MAIL_PASSWORD='JNKDTESOWFHPKTCA'
+)
+mail=Mail(app)
+@login_manager.user_loader
+def load_user(userid):
+    return User.query.get(int(userid))
+
+class Book(db.Model):
+    __tablename__="books"
+    id=db.Column(db.String(50),unique=True,primary_key=True)
+    name=db.Column(db.String(100),index=True)
+    type=db.Column(db.String(10),index=True)
+    timestamp=db.Column(db.String(50),index=True)
+    place=db.Column(db.String(100),index=True)
+    imgdire=db.Column(db.String(50),index=True)
+    belong=db.Column(db.String(50),index=True)
+    searchtimes=db.Column(db.Integer,index=True,default=0)
+
+class User(UserMixin,db.Model):
+    __tablename__="users"
+    id=db.Column(db.Integer,primary_key=True,unique=True,index=True)
+    username=db.Column(db.String(20),index=True)
+    password=db.Column(db.String(50),index=True)
+    email=db.Column(db.String(50),index=True)
+    have_email=db.Column(db.Boolean)
+    timestamp=db.Column(db.String(50))
+
+caption="请扫描条码"
+code_num=""
+code_type=""
+code_place=""
+code_name=""
+time_stamp=""
+relist={}
+if not os.path.exists(os.path.join(basedir,"data.sqlite")):
+    with app.app_context():
+        db.create_all()
+
+
+@app.route("/",methods=["POST","GET"])
+def root():
+    global caption
+    global code_num
+    global code_name
+    global code_type
+    global code_place
+    global time_stamp
+    global relist
+    form=SearchForm()
+    ii=Book.query.all()
+    iii=[]
+    relist1=[]
+    def compare(x,y):
+        if x.searchtimes < y.searchtimes:
+            return 1
+        elif x.searchtimes > y.searchtimes:
+            return -1
+        else:
+            return 0
+    ii.sort(key=cmp_to_key(compare))
+    for i in range(3):
+        try:
+            iii.append(ii[i])
+        except:
+            break
+    for i in iii:
+        if i.type=="物品":
+            container_search=Book.query.filter_by(id=i.place).first()
+            ret={}
+            ret["id"]=i.id
+            ret["name"]=i.name
+            ret["type"]=i.type
+            ret["place"]=container_search.name
+            ret["timestamp"]=i.timestamp
+            ret["belong"]=i.belong
+            ret["imgdire"]=i.imgdire
+            relist1.append(ret)
+        else:
+            ret={}
+            ret["id"]=i.id
+            ret["name"]=i.name
+            ret["type"]=i.type
+            ret["place"]=""
+            ret["timestamp"]=i.timestamp
+            ret["belong"]=i.belong
+            ret["imgdire"]=i.imgdire
+            relist1.append(ret)
+    if form.validate_on_submit():
+        code_num=form.code_num.data
+        caption="请扫描条码"
+        code_num=""
+        code_type=""
+        code_place=""
+        code_name=""
+        time_stamp=""
+        ll=form.code_num.data.split()
+        ll=[i for i in ll if i!=""]
+        for i in ll:
+            book=Book.query.filter_by(id=i).first()
+            book_name=Book.query.filter_by(name=i).all()
+            if book is None:
+                if len(book_name)==0:
+                    relist["无搜索结果"]=("","","","")
+                else:
+                    for j in book_name:
+                        j.searchtimes+=1
+                        db.session.add(j)
+                        db.session.commit()
+                        relist[j.id]=(j.type,j.name,j.place,j.timestamp,j.belong,j.imgdire)
+            else:
+                if book.type=="物品":
+                    container=Book.query.filter_by(id=book.place).first()
+                    code_place=container.name
+                else:
+                    code_place=""
+                code_num=form.code_num.data
+                form.code_num.data=""
+                caption="条码"+code_num+"的搜索结果"
+                code_type=book.type
+                code_name=book.name
+                time_stamp=book.timestamp
+                belong=book.belong
+                imgdire=book.imgdire
+                book.searchtimes+=1
+                db.session.add(book)
+                db.session.commit()
+                relist[book.id]=(code_type,code_name,code_place,time_stamp,belong,imgdire)
+        return redirect(url_for("root"))
+    return render_template("index.html",\
+                           caption=caption,
+                           form=form,
+                           relist=relist,
+                           relist1=relist1)
+
+@app.route("/addcode",methods=["POST","GET"])
+@login_required
+def addcodepage():
+    form=CreateForm()
+    if form.validate_on_submit():
+        relist=form.code_num.data.split()
+        relist1=form.code_name.data.split()
+        relist2=form.code_place.data.split()
+        relist=[i for i in relist if i!=""]
+        relist1=[i for i in relist1 if i!=""]
+        relist2=[i for i in relist2 if i!=""]
+        if len(relist)!=len(relist1) or len(relist)!=len(relist2) or len(relist1)!=len(relist2):
+            if form.code_type.data=="物品":
+                flash("请检查输入！")
+                return redirect(url_for("addcodepage"))
+        if len(relist)>1 and form.img.data.filename!="":
+            flash("批量录入时不支持添加照片！")
+            return redirect(url_for("addcodepage"))
+        for i in relist:
+                existing_book = Book.query.filter_by(id=i).first()
+                if existing_book is None:
+                    if form.code_type.data=="容器" and form.code_place.data!="":
+                        flash("容器类型条码不需要填写放置位置！")
+                        return redirect(url_for("root"))
+                    elif form.code_type.data=="物品":
+                        existing_container=Book.query.filter_by(id=relist2[relist.index(i)]).first()
+                        if existing_container is None or existing_container.type!="容器":
+                            return redirect(url_for("root"))
+                        else:
+                            try:
+                                extraname=str(time.time())
+                                nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
+                                if form.img.data.filename!="":
+                                    savepath=os.path.join(basedir,"_internal","static")
+                                    form.img.data.save(savepath+"\\"+extraname+form.img.data.filename)
+                                    newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place=relist2[relist.index(i)],timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
+                                    db.session.add(newbook)
+                                    db.session.commit()
+                                else:
+                                    newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place=relist2[relist.index(i)],timestamp=nowtime,belong=current_user.username,imgdire="")
+                                    db.session.add(newbook)
+                                    db.session.commit()
+                            except:
+                                flash("输入出错，请检查！")
+                    elif form.code_type.data=="容器":
+                        existing_container=Book.query.filter_by(id=form.code_num.data).first()
+                        if existing_container is None:
+                            extraname=str(time.time())
+                            nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
+                            if form.img.data.filename!="":
+                                savepath=os.path.join(basedir,"_internal","static")
+                                form.img.data.save(savepath+"\\"+extraname+form.img.data.filename)
+                                newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
+                                db.session.add(newbook)
+                                db.session.commit()
+                            else:
+                                newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire="")
+                                db.session.add(newbook)
+                                db.session.commit()
+                else:
+                    flash(f"条码{i}已存在，添加失败！")
+                    return redirect(url_for("addcodepage"))
+        flash("添加成功！")
+    return render_template("addcodepage.html",form=form)
+
+@app.route("/delete/<code_number>",methods=["POST","GET"])
+def delete(code_number):
+    global caption
+    global code_num
+    global code_type
+    global code_place
+    global code_name
+    global time_stamp
+    book=Book.query.filter_by(id=code_number).first()
+    if book is None:
+        flash("该项目不存在！")
+        return redirect(url_for("root"))
+    elif book.type=="容器":
+        flag=False
+        for i in Book.query.all():
+            if i.type=="物品" and i.place==book.id:
+                flash("该容器存在下属物品，请先移除该容器的所有下属物品！")
+                flag=True
+                break
+        if not flag:
+            os.remove(os.path.join(basedir,"static\\"+book.imgdire))
+            db.session.delete(book)
+            db.session.commit()
+            caption="请扫描条码"
+            code_num=""
+            code_type=""
+            code_place=""
+            code_name=""
+            time_stamp=""
+            flash("移除成功！")
+            return redirect(url_for("root"))
+    else:
+        os.remove(os.path.join(basedir,"static\\"+book.imgdire))
+        db.session.delete(book)
+        db.session.commit()
+        caption="请扫描条码"
+        code_num=""
+        code_type=""
+        code_place=""
+        code_name=""
+        time_stamp=""
+        flash("移除成功！")
+        return redirect(url_for("root"))
+    
+@app.route("/edit/<code_number>",methods=["POST","GET"])
+def edit(code_number):
+    book=Book.query.filter_by(id=code_number).first()
+    form=EditForm()
+    if book is None:
+        return redirect(url_for("root"))
+    else:
+        if form.validate_on_submit():
+            if book.type=="物品":
+                if form.code_place.data!="":
+                    book.name=form.code_name.data
+                    book.place=form.code_place.data
+                    if form.img.data.filename!="":
+                        try:
+                            os.remove(os.path.join(basedir,"static",book.imgdire))
+                        except:
+                            pass
+                        nowtime=str(time.time())
+                        form.img.data.save(os.path.join(basedir,"static",nowtime+form.img.data.filename))
+                        book.imgdire=nowtime+form.img.data.filename
+                    db.session.add(book)
+                    db.session.commit()
+                else:
+                    flash("输入有误！")
+                    return redirect(url_for("root"))
+            else:
+                flash("不支持编辑容器类型！")
+                return redirect(url_for("root"))
+    return render_template("editpage.html",form=form,code_num=code_number)
+
+@app.route("/detail/<code_number>",methods=["POST","GET"])
+def detail(code_number):
+    dic={}
+    book=Book.query.filter_by(id=code_number).first()
+    if book is None:
+        flash("404 Not Found")
+    elif book.type!="容器":
+        return redirect(url_for("detail_a",code_number=code_number))
+    else:
+        books=Book.query.filter_by(place=code_number).all()
+        for i in books:
+            dic[i.id]=i.name
+    return render_template("detail.html",contains=dic,container_name=book.name,code_number=code_number)
+
+@app.route("/detail_a/<code_number>",methods=["POST","GET"])
+def detail_a(code_number):
+    dic={}
+    item=Book.query.filter_by(id=code_number)
+    if item is None:
+        flash("没有该物品！")
+    else:
+        item=Book.query.filter_by(id=code_number).first()
+        placename=Book.query.filter_by(id=item.place).first()
+        dic["id"]=item.id
+        dic["name"]=item.name
+        dic["type"]=item.type
+        dic["timestamp"]=item.timestamp
+        dic["place"]=placename.name
+        dic["imgdire"]=item.imgdire
+        dic["belong"]=item.belong
+    return render_template("detail_a.html",data=dic)
+
+@app.route("/generate")
+def generate_code():
+    code_generate.generate()
+    return redirect(url_for("root"))
+
+@app.route("/cleanpage")
+def cleanpage():
+    global relist
+    relist={}
+    return redirect(url_for("root"))
+
+@app.route("/allitems")
+def allitems():
+    allitem=Book.query.all()
+    retlist=[]
+    for i in allitem:
+        ret={}
+        ret["id"]=i.id
+        ret["name"]=i.name
+        ret["type"]=i.type
+        ret["timestamp"]=i.timestamp
+        ret["place"]=i.place
+        ret["imgdire"]=i.imgdire
+        ret["belong"]=i.belong
+        retlist.append(ret)
+    return render_template("allitems.html",data=retlist)
+
+@app.route("/allusers")
+def allusers():
+    allusers=User.query.all()
+    retlist=[]
+    for i in allusers:
+        ret={}
+        ret["username"]=i.username
+        ret["timestamp"]=i.timestamp
+        ret["user_id"]=i.id
+        retlist.append(ret)
+    return render_template("allusers.html",relist_users=retlist)
+
+@app.route("/detail_u/<user_id>")
+def detail_u(user_id):
+    nowuser=User.query.filter_by(id=user_id).first()
+    return render_template("detail_u.html",nowuser=nowuser,itemslist=Book.query.all())
+
+@app.route("/register",methods=["POST","GET"])
+def registerpage():
+    form=RegisterForm()
+    if form.validate_on_submit():
+        u=User.query.filter_by(username=form.username.data).first()
+        nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
+        if u is None:
+            newuser=User(username=form.username.data,password=form.password.data,have_email=False,email="",timestamp=nowtime)
+            db.session.add(newuser)
+            db.session.commit()
+            flash("注册成功，请登录！")
+            return redirect(url_for("loginpage"))
+        else:
+            flash("当前用户已存在，请直接登录！")
+            return redirect(url_for("loginpage"))
+    return render_template("register.html",form=form)
+
+@app.route("/login",methods=["POST","GET"])
+def loginpage():
+    form=LoginForm()
+    if form.validate_on_submit():
+        u=User.query.filter_by(username=form.username.data).first()
+        if u is None:
+            u1=User.query.filter_by(email=form.username.data).first()
+            if u1 is None:
+                flash("用户不存在！")
+            else:
+                if form.password.data==u1.password:
+                    login_user(u1,form.rememberme.data)
+                    next=request.args.get("next")
+                    if next is None or not next.startswith("/"):
+                        return redirect(url_for("root"))
+                    return redirect(next)
+                else:
+                    flash("密码错误！")
+        else:
+            if form.password.data==u.password:
+                login_user(u,form.rememberme.data)
+                next=request.args.get("next")
+                if next is None or not next.startswith("/"):
+                    return redirect(url_for("root"))
+                return redirect(next)
+            else:
+                flash("密码错误！")
+    return render_template("login.html",form=form)
+
+@app.route("/myinfo",methods=["POST","GET"])
+@login_required
+def myinfopage():
+    form=RedirectForm()
+    if form.validate_on_submit():
+        return redirect(url_for("emailpage"))
+    return render_template("myinfo.html",currentuser=current_user,form=form,relist=Book.query.all())
+
+@app.route("/email",methods=["POST","GET"])
+@login_required
+def emailpage():
+    form=EmailForm()
+    if current_user.have_email:
+        flash("您已绑定过邮箱！")
+        return redirect(url_for("root"))
+    if form.validate_on_submit():
+        s=Serializer(app.config["SECRET_KEY"].encode())
+        sdata=s.dumps({"confirm":current_user.id})
+        msg=Message("[家庭物品管理系统]邮箱绑定",sender="家庭助理 <notehelper2023@163.com>",recipients=[form.emailadd.data])
+        msg.body=render_template("email.txt",username=current_user.username,token=sdata)
+        mail.send(msg)
+        flash("确认邮件已发送，请检查您的收件箱")
+        current_user.email=form.emailadd.data
+        db.session.add(current_user)
+        db.session.commit()
+    return render_template("email.html",form=form)
+
+@app.route("/confirm/<token>",methods=["POST","GET"])
+@login_required
+def confirm(token):
+    s=Serializer(app.config["SECRET_KEY"].encode())
+    try:
+        data=s.loads(token,max_age=1800)
+    except:
+        flash("验证失败！")
+        return redirect(url_for("root"))
+    if data.get("confirm")!=current_user.id:
+        flash("验证失败！")
+        return redirect(url_for("root"))
+    current_user.have_email=True
+    db.session.add(current_user)
+    db.session.commit()
+    flash("验证成功！")
+    return redirect(url_for("myinfopage"))
+
+@app.route("/logout")
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for("root"))
+
+if __name__=="__main__":
+    app.run(host="0.0.0.0",port="5000")
