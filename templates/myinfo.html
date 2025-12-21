@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block page_content %}
+<h1>用户信息：{{ current_user.username }}</h1>
+<hr>
+{% if not current_user.have_email %}
+<p>未绑定邮箱</p>
+{{ wtf.quick_form(form) }}
+{% else %}
+<p>已绑定邮箱：{{ current_user.email }}</p>
+{% endif %}
+<p>注册时间：{{ current_user.timestamp }}</p>
+<p>拥有项目：</p>
+<ul>
+{% for i in relist %}
+    {% if i.belong==current_user.username %}
+        {% if i.type=="物品" %}
+            <li><a href="{{ url_for('detail_a',code_number=i.id) }}">{{ i.name }}</a></li>
+        {% else %}
+            <li><a href="{{ url_for('detail',code_number=i.id) }}">{{ i.name }}</a></li>
+        {% endif %}
+    {% endif %}
+{% endfor %}
+</ul>
+<a href="{{ url_for('logout') }}">登出账户</a>
+{% endblock %}

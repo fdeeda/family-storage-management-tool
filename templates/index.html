@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block page_content %}
+<div class="well">
+    {{ wtf.quick_form(form) }}
+    <table class="table table-bordered">
+        <caption>{{ caption }}</caption>
+        <thead>
+            <tr>
+                <th>搜索词条</th>
+                <th>条码类型</th>
+                <th>物品名称</th>
+                <th>放置位置</th>
+                <th>添加时间</th>
+                <th>所有人</th>
+                <th>照片</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for key,value in relist.items() %}
+                <tr>
+                    <td>{{ key }}</td>
+                    <td>{{ value[0] }}</td>
+                    <td>{{ value[1] }}</td>
+                    <td>{{ value[2] }}</td>
+                    <td>{{ value[3] }}</td>
+                    <td>{{ value[4] }}</td>
+                    <td><img height="150" width="150" src="{{ url_for('static',filename=value[5]) }}" alt="暂无照片"></td>
+                    <td><a href="{{ url_for('delete',code_number=key) }}">删除该项</a><br><a href="{{ url_for('edit',code_number=key) }}">编辑该项（仅限物品类型）</a><br><a href="{{ url_for('detail',code_number=key) }}">查看详情</a></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <table class="table table-bordered">
+        <caption>常用项目</caption>
+        <thead>
+            <tr>
+                <th>搜索词条</th>
+                <th>条码类型</th>
+                <th>物品名称</th>
+                <th>放置位置</th>
+                <th>添加时间</th>
+                <th>所有人</th>
+                <th>照片</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in relist1 %}
+                <tr>
+                    <td>{{ item["id"] }}</td>
+                    <td>{{ item["type"] }}</td>
+                    <td>{{ item["name"] }}</td>
+                    <td>{{ item["place"] }}</td>
+                    <td>{{ item["timestamp"] }}</td>
+                    <td>{{ item["belong"] }}</td>
+                    <td><img height="150" width="150" src="{{ url_for('static',filename=item['imgdire']) }}" alt="暂无照片"></td>
+                    <td><a href="{{ url_for('delete',code_number=item['id']) }}">删除该项</a><br><a href="{{ url_for('edit',code_number=item['id']) }}">编辑该项（仅限物品类型）</a><br><a href="{{ url_for('detail',code_number=item['id']) }}">查看详情</a></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <a href="{{ url_for('cleanpage') }}">清空页面</a>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block page_content %}
+<h1>所有家庭成员</h1>
+<hr>
+<ul>
+    {% for i in relist_users %}
+        <li><a href="{{ url_for('detail_u',user_id=i['user_id']) }}">{{ i["username"] }}</a></li>
+    {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block page_content %}
+<h1>所有物品</h1>
+<hr>
+    {% set count=0 %}
+    {% for i in data %}
+        {% if i["type"]=="容器" %}
+                    <h3>{{ i["name"] }}</h3>
+                    <ul>
+                        {% for j in data %}
+                                {% if j["type"]=="物品" and j["place"]==i["id"] %}
+                                    <li>
+                                        <table class="table table-bordered">
+                                            <tr>
+                                                <td><a href="{{ url_for('detail_a',code_number=j['id']) }}"><h4>{{ j["name"] }}</h4></a></td>
+                                                <td><img src="{{ url_for('static',filename=j['imgdire']) }}" height="200" width="200" alt="暂无照片"></td>
+                                            </tr>
+                                        </table>
+                                    </li>
+                                {% endif %}
+                        {% endfor %}
+                    </ul>
+                <td>
+        {% endif %}
+    {% endfor %}
+    </table>
+{% endblock %}

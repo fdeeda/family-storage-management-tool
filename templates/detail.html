@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block page_content %}
+<h1>容器{{ container_name }}（条码号：{{ code_number }}）详情——下属物品：</h1>
+<hr>
+<ul>
+    {% for code_item_num,code_name in contains.items() %}
+        <li><a href="{{ url_for('detail_a',code_number=code_item_num)  }}">物品条码：{{ code_item_num }}，物品名称：{{ code_name }}</a></li>
+    {% endfor %}
+</ul>
+{% endblock %}

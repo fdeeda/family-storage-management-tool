@@ -1,0 +1,3 @@
+【家庭物品管理系统】
+亲爱的{{ username }}，您好：
+您正在进行电子邮箱绑定操作，若想要确认绑定，请前往：{{ url_for("confirm",token=token,_external=True) }}
