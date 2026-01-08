@@ -43,7 +43,7 @@ def generate():
     collage = Image.new('RGB', (1882, 3100), (255,255,255))
     for i in code_list:
         image=Image.open(str(i)+".png")
-        image=image.resize((math.floor(image.size[0]*1.3),math.floor(image.size[1]*1.3)),Image.ANTIALIAS)
+        image=image.resize((math.floor(image.size[0]*1.3),math.floor(image.size[1]*1.3)),Image.LANCZOS)
         image_list.append(image)
     img_width,img_height=image_list[0].size
     img_width+=10
@@ -63,8 +63,11 @@ def generate():
         i.close()
     for i in code_list:
         os.remove(str(i)+".png")
-    default_printer=win32print.GetDefaultPrinter()
+    try:
+        default_printer=win32print.GetDefaultPrinter()
+    except:
+        return False
     #打印
     os.system('mspaint /pt result.jpg "'+default_printer+'"')
     os.system('mspaint /pt result.jpg "'+default_printer+'"')
-    return "success"
+    return True
