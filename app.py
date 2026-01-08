@@ -16,7 +16,8 @@ app=Flask(__name__)
 bootstrap=Bootstrap(app)
 basedir=os.path.abspath(os.getcwd())
 if not os.path.exists(os.path.join(basedir,"_internal","static")):
-    os.mkdir(os.path.join(basedir,"_internal","static"))
+    os.makedirs(os.path.join(basedir,"_internal","static"))
+    os.mkdir(os.path.join(basedir,"static"))
 app.config["SQLALCHEMY_DATABASE_URI"]=\
 "sqlite:///"+os.path.join(basedir,"data.sqlite")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"]=False
@@ -341,7 +342,9 @@ def detail_a(code_number):
 
 @app.route("/generate")
 def generate_code():
-    code_generate.generate()
+    flag=code_generate.generate()
+    if not flag:
+        flash("打印失败！请检查打印机绑定情况！")
     return redirect(url_for("root"))
 
 @app.route("/cleanpage")
