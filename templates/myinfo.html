@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% import "bootstrap/wtf.html" as wtf %}
+{% from "bootstrap/form.html" import render_form %}
 
 {% block page_content %}
 <h1>用户信息：{{ current_user.username }}</h1>
 <hr>
 {% if not current_user.have_email %}
 <p>未绑定邮箱</p>
-{{ wtf.quick_form(form) }}
+{{ render_form(form) }}
 {% else %}
 <p>已绑定邮箱：{{ current_user.email }}</p>
 {% endif %}

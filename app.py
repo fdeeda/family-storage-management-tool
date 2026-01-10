@@ -1,8 +1,9 @@
 import code_generate
 import random
-from flask import Flask,render_template,url_for,redirect,flash,request
+from flask import Flask,url_for,redirect,flash,request
+from flask import render_template as original_render_template
 from flask_sqlalchemy import SQLAlchemy
-from flask_bootstrap import Bootstrap
+from flask_bootstrap import Bootstrap5
 from flask_login import current_user,login_user,logout_user,LoginManager,UserMixin,login_required
 from forms import *
 #from database import *
@@ -11,9 +12,11 @@ import os
 from itsdangerous import TimedSerializer as Serializer
 from flask_mail import Mail,Message
 from functools import cmp_to_key
+import sys
+import subprocess
 
 app=Flask(__name__)
-bootstrap=Bootstrap(app)
+bootstrap=Bootstrap5(app)
 basedir=os.path.abspath(os.getcwd())
 if not os.path.exists(os.path.join(basedir,"_internal","static")):
     os.makedirs(os.path.join(basedir,"_internal","static"))
@@ -42,6 +45,10 @@ mail=Mail(app)
 def load_user(userid):
     return User.query.get(int(userid))
 
+class Config:
+    BOOTSTRAP_BOOTSWATCH_THEME = "lumen"
+app.config.from_object(Config)
+
 class Book(db.Model):
     __tablename__="books"
     id=db.Column(db.String(50),unique=True,primary_key=True)
@@ -61,6 +68,20 @@ class User(UserMixin,db.Model):
     email=db.Column(db.String(50),index=True)
     have_email=db.Column(db.Boolean)
     timestamp=db.Column(db.String(50))
+
+_render_template=original_render_template
+def render_template(template, **context):
+    """全局可用的自定义渲染函数"""
+    theme=open("theme.txt","r").read()
+    auto_context={
+        "theme":theme
+    }
+    final={**auto_context,**context}
+    return _render_template(template, **final)
+
+# 将自定义函数绑定到app和全局
+app.render_template = render_template
+globals()['render_template'] = render_template
 
 caption="请扫描条码"
 code_num=""
@@ -482,6 +503,34 @@ def confirm(token):
 def logout():
     logout_user()
     return redirect(url_for("root"))
+
+@app.route("/lightmode")
+def lightmode():
+    with open("theme.txt","w") as fobj:
+        fobj.write("lumen")
+    python = sys.executable
+    args=[python]+sys.argv
+    if os.name == 'posix':  # Linux/Mac
+        os.execv(python, args)
+    else:  # Windows
+        subprocess.Popen(args)
+        sys.exit(0)
+    return redirect(url_for("root"))
+
+@app.route("/darkmode")
+def darkmode():
+    with open("theme.txt","w") as fobj:
+        fobj.write("darkly")
+    python = sys.executable
+    args=[python]+sys.argv
+    if os.name == 'posix':  # Linux/Mac
+        os.execv(python, args)
+    else:  # Windows
+        subprocess.Popen(args)
+        sys.exit(0)
+    return redirect(url_for("root"))
+
+
 
 if __name__=="__main__":
     app.run(host="0.0.0.0",port="5000")

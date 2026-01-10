@@ -1,32 +1,36 @@
-{% extends "bootstrap/base.html" %}
-{% import "bootstrap/wtf.html" as wtf %}
+{% block styles %}
+{{ bootstrap.load_css() }}
+<style>
+    * {
+        font-family: 仿宋;
+    }
+</style>
+{% endblock %}
 
-{% block title %}条码管理页面{% endblock %}
+<title>{% block title %}条码管理页面{% endblock %}</title>
 
 {% block navbar %}
-<div class="navbar navbar-inverse" role="navigation">
-    <div class="container">
-        <div class="navbar-header">
-            <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+<nav class="navbar navbar-expand-lg {{ 'navbar-dark bg-dark' if theme == 'dark' else 'navbar-light bg-light' }} shadow-sm rounded mb-4">
+    <div class="container-fluid">
+            <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="切换导航">
                 <span class="sr-only">Toggle navigation</span>
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
             </button>
             <a class="navbar-brand" href="{{ url_for('root') }}">条码管理系统</a>
-        </div>
-        <div class="navbar-collapse collapse">
-            <ul class="nav navbar-nav">
-                <li><a href="{{ url_for('root') }}">首页</a></li>
-                <li><a href="{{ url_for('addcodepage') }}">添加条码</a></li>
-                <li><a href="{{ url_for('allitems') }}">所有物品</a></li>
-                <li><a href="{{ url_for('allusers') }}">家庭成员</a></li>
-                <li><a href="{{ url_for('myinfopage') }}">我的</a></li>
-                <li><a href="{{ url_for('generate_code') }}">生成条码</a></li>
+        <div class="collapse navbar-collapse" id="navbarContent">
+            <ul class="navbar-nav me-auto mb-2 mg-lg-0">
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('root') }}">首页</a></li>
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('addcodepage') }}">添加条码</a></li>
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('allitems') }}">所有物品</a></li>
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('allusers') }}">家庭成员</a></li>
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('myinfopage') }}">我的</a></li>
+                <li class="nav-item"><a class="nav-link active" href="{{ url_for('generate_code') }}">生成条码</a></li>
             </ul>
         </div>
     </div>
-</div>
+</nav>
 {% endblock %}
 {% block content %}
 {% for message in get_flashed_messages() %}
@@ -43,3 +47,4 @@
     </div>
 </div>
 {% endblock %}
+{{ bootstrap.load_js() }}
