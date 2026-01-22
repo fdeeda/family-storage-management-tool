@@ -1,0 +1,67 @@
+{% from "bootstrap/form.html" import render_form %}
+<title>{% block title %}家庭物品管理系统{% endblock %}</title>
+
+{% block styles %}
+<style>
+    .fade-in-text {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeIn 1.5s ease forwards;
+    }
+
+    .fade-in-delay-1 { animation-delay: 0.3s; }
+    .fade-in-delay-2 { animation-delay: 0.6s; }
+    .fade-in-delay-3 { animation-delay: 0.9s; }
+
+    @keyframes fadeIn {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    body{
+        background-image: url("{{ url_for('static',filename='toppagebg.png') }}");
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-attachment: fixed;
+        margin: 0;
+    }
+    h1{
+        font-size: 72px;
+        text-align: left;
+        color: #FF7F00;
+    }
+    h2{
+        font-size: 50px;
+        text-align: right;
+        color: #FFD700;
+    }
+    a{
+        text-align: center;
+        font-size: 40px;
+        color: #FFD700;
+        text-decoration: none;
+    }
+    a:hover{
+        text-decoration: underline;
+    }
+    *{
+        font-family: 仿宋;
+    }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<body>
+    {% if current_user.is_authenticated %}
+    <h1 class="fade-in-text fade-in-delay-2">欢迎回来，{{ current_user.username }}</h1>
+    {% else %}
+    <h1 class="fade-in-text fade-in-delay-2">你好！</h1>
+    {% endif %}
+    <br><br><br><br><br><br><br><br><br><br>
+    <h2 class="fade-in-text fade-in-delay-2">该系统中已录入{{ count }}件项目！</h2>
+    <br>
+    <h2 class="fade-in-text fade-in-delay-2">有{{ usercount }}位家庭成员已注册该系统！</h2>
+    <div style="text-align: center;"><a class="fade-in-text fade-in-delay-2" href="{{ url_for('root') }}">前往查询页面</a></div>
+</body>
+{% endblock %}

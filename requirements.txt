@@ -1,0 +1,9 @@
+flask
+flask-mail
+bootstrap-flask
+flask-sqlalchemy
+barcode
+pillow
+flask-wtf
+pygal
+email_validator

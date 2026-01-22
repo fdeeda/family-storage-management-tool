@@ -1,7 +1,7 @@
 import code_generate
 import random
 from flask import Flask,url_for,redirect,flash,request
-from flask import render_template as original_render_template
+from flask import render_template
 from flask_sqlalchemy import SQLAlchemy
 from flask_bootstrap import Bootstrap5
 from flask_login import current_user,login_user,logout_user,LoginManager,UserMixin,login_required
@@ -14,6 +14,7 @@ from flask_mail import Mail,Message
 from functools import cmp_to_key
 import sys
 import subprocess
+import pygal
 
 app=Flask(__name__)
 bootstrap=Bootstrap5(app)
@@ -69,9 +70,10 @@ class User(UserMixin,db.Model):
     have_email=db.Column(db.Boolean)
     timestamp=db.Column(db.String(50))
 
+"""
+这段暂留，AI发力了
 _render_template=original_render_template
 def render_template(template, **context):
-    """全局可用的自定义渲染函数"""
     theme=open("theme.txt","r").read()
     auto_context={
         "theme":theme
@@ -82,6 +84,7 @@ def render_template(template, **context):
 # 将自定义函数绑定到app和全局
 app.render_template = render_template
 globals()['render_template'] = render_template
+"""
 
 caption="请扫描条码"
 code_num=""
@@ -95,7 +98,7 @@ if not os.path.exists(os.path.join(basedir,"data.sqlite")):
         db.create_all()
 
 
-@app.route("/",methods=["POST","GET"])
+@app.route("/query",methods=["POST","GET"])
 def root():
     global caption
     global code_num
@@ -223,8 +226,10 @@ def addcodepage():
                                 extraname=str(time.time())
                                 nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
                                 if form.img.data.filename!="":
-                                    savepath=os.path.join(basedir,"_internal","static")
-                                    form.img.data.save(savepath+"\\"+extraname+form.img.data.filename)
+                                    savepath=os.path.join(basedir,"static")
+                                    savepath1=os.path.join(basedir,"_internal","static")
+                                    form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
+                                    form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
                                     newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place=relist2[relist.index(i)],timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
                                     db.session.add(newbook)
                                     db.session.commit()
@@ -240,8 +245,10 @@ def addcodepage():
                             extraname=str(time.time())
                             nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
                             if form.img.data.filename!="":
-                                savepath=os.path.join(basedir,"_internal","static")
-                                form.img.data.save(savepath+"\\"+extraname+form.img.data.filename)
+                                savepath=os.path.join(basedir,"static")
+                                savepath1=os.path.join(basedir,"_internal","static")
+                                form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
+                                form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
                                 newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
                                 db.session.add(newbook)
                                 db.session.commit()
@@ -298,7 +305,7 @@ def delete(code_number):
         time_stamp=""
         flash("移除成功！")
         return redirect(url_for("root"))
-    
+    return redirect(url_for("root"))
 @app.route("/edit/<code_number>",methods=["POST","GET"])
 def edit(code_number):
     book=Book.query.filter_by(id=code_number).first()
@@ -504,32 +511,36 @@ def logout():
     logout_user()
     return redirect(url_for("root"))
 
-@app.route("/lightmode")
-def lightmode():
-    with open("theme.txt","w") as fobj:
-        fobj.write("lumen")
-    python = sys.executable
-    args=[python]+sys.argv
-    if os.name == 'posix':  # Linux/Mac
-        os.execv(python, args)
-    else:  # Windows
-        subprocess.Popen(args)
-        sys.exit(0)
-    return redirect(url_for("root"))
+@app.route("/")
+def toppage():
+    count=len(Book.query.all())
+    usercount=len(User.query.all())
+    return render_template("toppage.html",count=count,usercount=usercount)
 
-@app.route("/darkmode")
-def darkmode():
-    with open("theme.txt","w") as fobj:
-        fobj.write("darkly")
-    python = sys.executable
-    args=[python]+sys.argv
-    if os.name == 'posix':  # Linux/Mac
-        os.execv(python, args)
-    else:  # Windows
-        subprocess.Popen(args)
-        sys.exit(0)
-    return redirect(url_for("root"))
-
+@app.route("/statistics")
+def statistics():
+    users=User.query.all()
+    items=Book.query.all()
+    chart1=pygal.Bar(title="各用户拥有项目数")
+    unamelist=[]
+#    result={}
+    for i in users:
+        current_container_count=0
+        current_book_count=0
+        unamelist.append(i.username)
+        for j in items:
+            if j.belong==i.username:
+                if j.type=="容器":
+                    current_container_count+=1
+                else:
+                    current_book_count+=1
+#        result[i.username]=str(current_container_count)+";"+str(current_book_count)
+        chart1.add(i.username,[current_container_count,current_book_count])
+    chart1.x_labels=["容器","物品"]
+    chart1.config.print_values=True
+    chart1.config.print_values_position="top"
+    chart1.render_to_file(os.path.join(basedir,"static","chart1.svg"))
+    return render_template("statistics.html")
 
 
 if __name__=="__main__":
