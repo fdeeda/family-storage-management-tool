@@ -6,7 +6,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_bootstrap import Bootstrap5
 from flask_login import current_user,login_user,logout_user,LoginManager,UserMixin,login_required
 from forms import *
-#from database import *
+from database import *
 import time
 import os
 from itsdangerous import TimedSerializer as Serializer
@@ -26,12 +26,11 @@ app.config["SQLALCHEMY_DATABASE_URI"]=\
 "sqlite:///"+os.path.join(basedir,"data.sqlite")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"]=False
 app.config["SECRET_KEY"]="nosecretkey"
-db=SQLAlchemy(app)
+db.init_app(app)
 if not os.path.exists(os.path.join(basedir,"generated.txt")):
     file=open("generated.txt","w")
     file.write("")
     file.close()
-login_manager=LoginManager()
 login_manager.init_app(app)
 login_manager.login_view="loginpage"
 app.config.update(  
@@ -50,25 +49,6 @@ class Config:
     BOOTSTRAP_BOOTSWATCH_THEME = "lumen"
 app.config.from_object(Config)
 
-class Book(db.Model):
-    __tablename__="books"
-    id=db.Column(db.String(50),unique=True,primary_key=True)
-    name=db.Column(db.String(100),index=True)
-    type=db.Column(db.String(10),index=True)
-    timestamp=db.Column(db.String(50),index=True)
-    place=db.Column(db.String(100),index=True)
-    imgdire=db.Column(db.String(50),index=True)
-    belong=db.Column(db.String(50),index=True)
-    searchtimes=db.Column(db.Integer,index=True,default=0)
-
-class User(UserMixin,db.Model):
-    __tablename__="users"
-    id=db.Column(db.Integer,primary_key=True,unique=True,index=True)
-    username=db.Column(db.String(20),index=True)
-    password=db.Column(db.String(50),index=True)
-    email=db.Column(db.String(50),index=True)
-    have_email=db.Column(db.Boolean)
-    timestamp=db.Column(db.String(50))
 
 """
 这段暂留，AI发力了

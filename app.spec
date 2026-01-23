@@ -8,7 +8,7 @@ current_dir = os.getcwd()
 additional_modules = []
 for root, dirs, files in os.walk(current_dir):
     for file in files:
-        if file.endswith('.py') and file != 'main.py':
+        if file.endswith('.py') and file != 'app.py':
             rel_path = os.path.relpath(os.path.join(root, file), current_dir)
             additional_modules.append(rel_path)
 data_files = []
@@ -35,7 +35,8 @@ a = Analysis(
     datas=data_files,
     hiddenimports=[
         "code_generate",
-        "forms"
+        "forms",
+        "database"
     ],
     hookspath=[],
     hooksconfig={},
