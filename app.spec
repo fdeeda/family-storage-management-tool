@@ -25,8 +25,10 @@ if os.path.exists(data_dir):
             rel_path = os.path.relpath(root, current_dir)
             data_files.append((src_file, rel_path))
 
-data_files.append((os.path.join(sys.prefix, 'Lib/site-packages/flask_bootstrap/templates/bootstrap'), 
-         'flask_bootstrap/templates/bootstrap'))
+data_files.append((os.path.join(sys.prefix, 'Lib/site-packages/flask_bootstrap/templates/bootstrap5'), 
+         'flask_bootstrap/templates/bootstrap5'))
+data_files.append((os.path.join(sys.prefix, 'Lib/site-packages/pygal/css'), 
+         'pygal/css'))
 
 a = Analysis(
     ['app.py'],

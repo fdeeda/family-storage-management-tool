@@ -520,6 +520,7 @@ def statistics():
     chart1.config.print_values=True
     chart1.config.print_values_position="top"
     chart1.render_to_file(os.path.join(basedir,"static","chart1.svg"))
+    chart1.render_to_file(os.path.join(basedir,"_internal","static","chart1.svg"))
     return render_template("statistics.html")
 
 
