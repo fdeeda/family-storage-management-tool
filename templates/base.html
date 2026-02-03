@@ -4,10 +4,20 @@
     * {
         font-family: 仿宋;
     }
+    .right-box{
+        position: fixed;
+        top: 75%;
+        right: 0;
+        background-color: lightblue;
+        border: 2px solid black;
+        width: 25%;
+        height: 25%;
+    }
 </style>
 {% endblock %}
 
 {% block head %}
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 {% endblock %}
 
@@ -17,7 +27,7 @@
 <nav class="navbar navbar-expand-lg {{ 'navbar-dark bg-dark' if theme == 'dark' else 'navbar-light bg-light' }} shadow-sm rounded mb-4">
     <div class="container-fluid">
             <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="切换导航">
-                <span class="sr-only"><i class="fas fa-bars"></i>菜单</span>
+                <span><i class="fas fa-bars"></i>菜单</span>
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>

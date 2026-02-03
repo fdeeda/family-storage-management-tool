@@ -39,3 +39,7 @@ class RedirectForm(FlaskForm):
 class EmailForm(FlaskForm):
     emailadd=StringField("请输入电子邮箱地址",validators=[DataRequired(),Email()])
     submit=SubmitField("绑定")
+
+class TempForm(FlaskForm):
+    content=TextAreaField("意见反馈在此处",validators=[DataRequired()])
+    submit=SubmitField("提交")

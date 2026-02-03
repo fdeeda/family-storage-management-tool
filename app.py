@@ -1,6 +1,6 @@
 import code_generate
 import random
-from flask import Flask,url_for,redirect,flash,request
+from flask import Flask,url_for,redirect,flash,request,send_from_directory,send_file
 from flask import render_template
 from flask_sqlalchemy import SQLAlchemy
 from flask_bootstrap import Bootstrap5
@@ -13,8 +13,12 @@ from itsdangerous import TimedSerializer as Serializer
 from flask_mail import Mail,Message
 from functools import cmp_to_key
 import sys
-import subprocess
+#import threading
 import pygal
+#import uuid
+import barcode
+from barcode.writer import ImageWriter
+#import platform
 
 app=Flask(__name__)
 bootstrap=Bootstrap5(app)
@@ -22,6 +26,8 @@ basedir=os.path.abspath(os.getcwd())
 if not os.path.exists(os.path.join(basedir,"_internal","static")):
     os.makedirs(os.path.join(basedir,"_internal","static"))
     os.mkdir(os.path.join(basedir,"static"))
+if not os.path.exists(os.path.join(basedir,"temp")):
+    os.mkdir(os.path.join(basedir,"temp"))
 app.config["SQLALCHEMY_DATABASE_URI"]=\
 "sqlite:///"+os.path.join(basedir,"data.sqlite")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"]=False
@@ -48,6 +54,16 @@ def load_user(userid):
 class Config:
     BOOTSTRAP_BOOTSWATCH_THEME = "lumen"
 app.config.from_object(Config)
+
+class CustomWriter(ImageWriter):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        font_path=""
+        if sys.platform=="win32":
+            font_path="C:\\Windows\\Fonts\\arial.ttf"
+        else:
+            font_path = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
+        self.font_path=font_path
 
 
 """
@@ -76,7 +92,6 @@ relist={}
 if not os.path.exists(os.path.join(basedir,"data.sqlite")):
     with app.app_context():
         db.create_all()
-
 
 @app.route("/query",methods=["POST","GET"])
 def root():
@@ -241,6 +256,24 @@ def addcodepage():
                     return redirect(url_for("addcodepage"))
         flash("添加成功！")
     return render_template("addcodepage.html",form=form)
+
+@app.route("/temp/<filename>")
+def temp(filename):
+    return send_from_directory(os.path.join(basedir,"temp"),filename)
+
+@app.route("/code_img/<key>",methods=["POST","GET"])
+def code_img(key):
+    book=Book.query.filter_by(id=key).first()
+    if book is None:
+        flash("条码号不存在！")
+        return redirect(url_for("root"))
+    else:
+        now=str(time.time())
+        barcode_class=barcode.get_barcode_class("code128")
+        temp_barcode=barcode_class(str(key),writer=CustomWriter())
+        temp_barcode.save(os.path.join(basedir,"temp",now+str(key)))
+        src=now+str(key)+".png"
+    return render_template("code_img.html",imgsrc=url_for("temp",filename=src))
 
 @app.route("/delete/<code_number>",methods=["POST","GET"])
 def delete(code_number):

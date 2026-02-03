@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block page_content %}
+<h1>条码详情</h1>
+<hr>
+<div style="text-align: center;">
+    <img src="{{ imgsrc }}">
+    <br>
+    <a href="{{ imgsrc }}" download>下载条码</a>
+</div>
+{% endblock %}

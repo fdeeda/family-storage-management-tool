@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block page_content %}
-<h1>容器{{ container_name }}（条码号：{{ code_number }}）详情——下属物品：</h1>
+<h1>容器{{ container_name }}（条码号：{{ code_number }}，<a href="{{ url_for('code_img',key=code_number) }}">点击查看/下载条码</a>）详情——下属物品：</h1>
 <hr>
 <ul>
     {% for code_item_num,code_name in contains.items() %}

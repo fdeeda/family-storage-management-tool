@@ -7,3 +7,6 @@ pillow
 flask-wtf
 pygal
 email_validator
+uuid
+flask-apscheduler
+platform

@@ -4,12 +4,12 @@
 <h1>物品{{ data["name"] }}（条码号：{{ data["id"] }}）详情：</h1>
 <hr>
 <ul>
-    <li>条码号：{{ data["id"] }}</li>
+    <li>条码号：{{ data["id"] }}，<a href="{{ url_for('code_img',key=data['id']) }}" target="_blank">点击查看/下载条码</a></li>
     <li>名称：{{ data["name"] }}</li>
     <li>类型：{{ data["type"] }}</li>
     <li>创建时间：{{ data["timestamp"] }}</li>
     <li>放置位置：{{ data["place"] }}</li>
     <li>归属人：{{ data["belong"] }}</li>
-    <li>照片：<a href="{{ url_for('static',filename=data['imgdire']) }}" target="_blank">点击查看</a></li>
+    <li>照片：<a href="{{ url_for('static',filename=data['imgdire']) }}">点击查看</a></li>
 </ul>
 {% endblock %}
