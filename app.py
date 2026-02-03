@@ -15,10 +15,12 @@ from functools import cmp_to_key
 import sys
 #import threading
 import pygal
-#import uuid
+import uuid
 import barcode
 from barcode.writer import ImageWriter
 #import platform
+from fuzzywuzzy import process,fuzz
+from werkzeug.security import generate_password_hash,check_password_hash
 
 app=Flask(__name__)
 bootstrap=Bootstrap5(app)
@@ -152,8 +154,20 @@ def root():
         ll=form.code_num.data.split()
         ll=[i for i in ll if i!=""]
         for i in ll:
-            book=Book.query.filter_by(id=i).first()
-            book_name=Book.query.filter_by(name=i).all()
+            book1=Book.query.all()
+            book=[]
+            book_name=[]
+            for j in book1:
+                book.append(j.id)
+                book_name.append(j.name)
+            result_id=process.extractOne(form.code_num.data,book,scorer=fuzz.WRatio)
+            result_name=process.extractOne(form.code_num.data,book_name,scorer=fuzz.WRatio)
+            if result_id[1]>result_name[1]:
+                book=Book.query.filter_by(id=result_id[0]).first()
+                book_name=None
+            else:
+                book_name=Book.query.filter_by(name=result_name[0]).all()
+                book=None
             if book is None:
                 if len(book_name)==0:
                     relist["无搜索结果"]=("","","","")
@@ -163,7 +177,7 @@ def root():
                         db.session.add(j)
                         db.session.commit()
                         relist[j.id]=(j.type,j.name,j.place,j.timestamp,j.belong,j.imgdire)
-            else:
+            elif book is not None:
                 if book.type=="物品":
                     container=Book.query.filter_by(id=book.place).first()
                     code_place=container.name
@@ -171,7 +185,7 @@ def root():
                     code_place=""
                 code_num=form.code_num.data
                 form.code_num.data=""
-                caption="条码"+code_num+"的搜索结果"
+                caption="搜索词条"+code_num+"的搜索结果"
                 code_type=book.type
                 code_name=book.name
                 time_stamp=book.timestamp
@@ -191,69 +205,66 @@ def root():
 @app.route("/addcode",methods=["POST","GET"])
 @login_required
 def addcodepage():
-    form=CreateForm()
+    containers=Book.query.filter_by(type="容器").all()
+    choicelist=[]
+    for c in containers:
+        choicelist.append((c.id,c.name+"-"+c.id))
+    class CurrentCreateForm(CreateForm):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.code_place.choices=choicelist
+    form=CurrentCreateForm()
     if form.validate_on_submit():
-        relist=form.code_num.data.split()
-        relist1=form.code_name.data.split()
-        relist2=form.code_place.data.split()
-        relist=[i for i in relist if i!=""]
-        relist1=[i for i in relist1 if i!=""]
-        relist2=[i for i in relist2 if i!=""]
-        if len(relist)!=len(relist1) or len(relist)!=len(relist2) or len(relist1)!=len(relist2):
-            if form.code_type.data=="物品":
-                flash("请检查输入！")
-                return redirect(url_for("addcodepage"))
-        if len(relist)>1 and form.img.data.filename!="":
-            flash("批量录入时不支持添加照片！")
+        if form.autogenerate.data:
+            form.code_num.data=str(uuid.uuid4())
+        elif not form.autogenerate.data and form.code_num.data=="":
+            flash("请输入条码号/编号！")
             return redirect(url_for("addcodepage"))
-        for i in relist:
-                existing_book = Book.query.filter_by(id=i).first()
-                if existing_book is None:
-                    if form.code_type.data=="容器" and form.code_place.data!="":
-                        flash("容器类型条码不需要填写放置位置！")
-                        return redirect(url_for("root"))
-                    elif form.code_type.data=="物品":
-                        existing_container=Book.query.filter_by(id=relist2[relist.index(i)]).first()
-                        if existing_container is None or existing_container.type!="容器":
-                            return redirect(url_for("root"))
-                        else:
-                            try:
-                                extraname=str(time.time())
-                                nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
-                                if form.img.data.filename!="":
-                                    savepath=os.path.join(basedir,"static")
-                                    savepath1=os.path.join(basedir,"_internal","static")
-                                    form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
-                                    form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
-                                    newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place=relist2[relist.index(i)],timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
-                                    db.session.add(newbook)
-                                    db.session.commit()
-                                else:
-                                    newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place=relist2[relist.index(i)],timestamp=nowtime,belong=current_user.username,imgdire="")
-                                    db.session.add(newbook)
-                                    db.session.commit()
-                            except:
-                                flash("输入出错，请检查！")
-                    elif form.code_type.data=="容器":
-                        existing_container=Book.query.filter_by(id=form.code_num.data).first()
-                        if existing_container is None:
-                            extraname=str(time.time())
-                            nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
-                            if form.img.data.filename!="":
-                                savepath=os.path.join(basedir,"static")
-                                savepath1=os.path.join(basedir,"_internal","static")
-                                form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
-                                form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
-                                newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
-                                db.session.add(newbook)
-                                db.session.commit()
-                            else:
-                                newbook=Book(id=i,name=relist1[relist.index(i)],type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire="")
-                                db.session.add(newbook)
-                                db.session.commit()
+        existing_book = Book.query.filter_by(id=form.code_num.data).first()
+        if existing_book is None:
+            if form.code_type.data=="物品":
+                existing_container=Book.query.filter_by(id=form.code_place.data).first()
+                if existing_container is None or existing_container.type!="容器":
+                    flash("指定容器不存在！")
+                    return redirect(url_for("root"))
                 else:
-                    flash(f"条码{i}已存在，添加失败！")
-                    return redirect(url_for("addcodepage"))
+                    try:
+                        extraname=str(time.time())
+                        nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
+                        if form.img.data.filename!="":
+                            savepath=os.path.join(basedir,"static")
+                            savepath1=os.path.join(basedir,"_internal","static")
+                            form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
+                            form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
+                            newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place=form.code_place.data,timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
+                            db.session.add(newbook)
+                            db.session.commit()
+                        else:
+                            newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place=form.code_place.data,timestamp=nowtime,belong=current_user.username,imgdire="")
+                            db.session.add(newbook)
+                            db.session.commit()
+                    except:
+                        flash("输入出错，请检查！")
+            elif form.code_type.data=="容器":
+                existing_container=Book.query.filter_by(id=form.code_num.data).first()
+                if existing_container is None:
+                    extraname=str(time.time())
+                    nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
+                    if form.img.data.filename!="":
+                        savepath=os.path.join(basedir,"static")
+                        savepath1=os.path.join(basedir,"_internal","static")
+                        form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
+                        form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
+                        newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
+                        db.session.add(newbook)
+                        db.session.commit()
+                    else:
+                        newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire="")
+                        db.session.add(newbook)
+                        db.session.commit()
+        else:
+            flash(f"条码{form.code_num.data}已存在，添加失败！")
+            return redirect(url_for("addcodepage"))
         flash("添加成功！")
     return render_template("addcodepage.html",form=form)
 
@@ -379,6 +390,7 @@ def detail_a(code_number):
         dic["place"]=placename.name
         dic["imgdire"]=item.imgdire
         dic["belong"]=item.belong
+        dic["placeid"]=item.place
     return render_template("detail_a.html",data=dic)
 
 @app.route("/generate")
@@ -434,7 +446,8 @@ def registerpage():
         u=User.query.filter_by(username=form.username.data).first()
         nowtime=time.strftime("%Y-%m-%d %H:%M:%S")
         if u is None:
-            newuser=User(username=form.username.data,password=form.password.data,have_email=False,email="",timestamp=nowtime)
+            ph=generate_password_hash(form.password.data)
+            newuser=User(username=form.username.data,password=ph,have_email=False,email="",timestamp=nowtime)
             db.session.add(newuser)
             db.session.commit()
             flash("注册成功，请登录！")
@@ -454,7 +467,7 @@ def loginpage():
             if u1 is None:
                 flash("用户不存在！")
             else:
-                if form.password.data==u1.password:
+                if check_password_hash(u1.password,form.password.data):
                     login_user(u1,form.rememberme.data)
                     next=request.args.get("next")
                     if next is None or not next.startswith("/"):
@@ -463,7 +476,7 @@ def loginpage():
                 else:
                     flash("密码错误！")
         else:
-            if form.password.data==u.password:
+            if check_password_hash(u.password,form.password.data):
                 login_user(u,form.rememberme.data)
                 next=request.args.get("next")
                 if next is None or not next.startswith("/"):

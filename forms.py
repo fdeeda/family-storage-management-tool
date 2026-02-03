@@ -1,5 +1,5 @@
 from wtforms import StringField,SubmitField,SelectField,TextAreaField,PasswordField,BooleanField,FileField
-from wtforms.validators import DataRequired,EqualTo,Length,Email
+from wtforms.validators import DataRequired,EqualTo,Length,Email,Optional
 from flask_wtf.file import FileAllowed
 from flask_wtf import FlaskForm
 
@@ -8,10 +8,11 @@ class SearchForm(FlaskForm):
     submit=SubmitField("查询")
 
 class CreateForm(FlaskForm):
-    code_num=TextAreaField("请扫描条码或手动输入条码号",validators=[DataRequired()])
+    code_num=StringField("请扫描条码或手动输入条码号",validators=[])
+    autogenerate=BooleanField("我不想自己输入条码号，让系统帮我随机生成")
     code_type=SelectField("请选择条码类型",choices=[("物品","物品"),("容器","容器")],validators=[DataRequired()])
-    code_name=TextAreaField("请输入名称",validators=[DataRequired()])
-    code_place=TextAreaField("请输入存放地点（容器条码）",validators=[])
+    code_name=StringField("请输入名称",validators=[DataRequired()])
+    code_place=SelectField("请输入存放地点（容器条码）",validators=[Optional()])
     img=FileField("上传照片（可选）",validators=[FileAllowed(["jpg","png","jpeg","bmp","webp"])])
     submit=SubmitField("添加")
 
