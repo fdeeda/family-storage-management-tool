@@ -28,7 +28,9 @@
                     <td>{{ value[3] }}</td>
                     <td>{{ value[4] }}</td>
                     <td><img height="150" width="150" src="{{ url_for('static',filename=value[5]) }}" alt="暂无照片"></td>
-                    <td><a href="{{ url_for('delete',code_number=key) }}">删除该项</a><br><a href="{{ url_for('edit',code_number=key) }}">编辑该项（仅限物品类型）</a><br><a href="{{ url_for('detail',code_number=key) }}">查看详情</a></td>
+                    <td><a href="{{ url_for('delete',code_number=key) }}">删除该项</a><br><a href="{{ url_for('edit',code_number=key) }}">编辑该项（仅限物品类型）</a><br><a href="{{ url_for('detail',code_number=key) }}">查看详情</a><br>
+                        <a href="{{ url_for('speakitem',code_number=key) }}">朗读该项</a>
+                    </td>
                 </tr>
             {% endfor %}
         </tbody>
@@ -57,7 +59,8 @@
                     <td>{{ item["timestamp"] }}</td>
                     <td>{{ item["belong"] }}</td>
                     <td><img height="150" width="150" src="{{ url_for('static',filename=item['imgdire']) }}" alt="暂无照片"></td>
-                    <td><a href="{{ url_for('delete',code_number=item['id']) }}">删除该项</a><br><a href="{{ url_for('edit',code_number=item['id']) }}">编辑该项（仅限物品类型）</a><br><a href="{{ url_for('detail',code_number=item['id']) }}">查看详情</a></td>
+                    <td><a href="{{ url_for('delete',code_number=item['id']) }}">删除该项</a><br><a href="{{ url_for('edit',code_number=item['id']) }}">编辑该项（仅限物品类型）</a><br><a href="{{ url_for('detail',code_number=item['id']) }}">查看详情</a><br>
+                        <a href="{{ url_for('speakitem',code_number=item['id']) }}">朗读该项</a></td>
                 </tr>
             {% endfor %}
         </tbody>

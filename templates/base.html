@@ -19,6 +19,23 @@
 {% block head %}
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script lang="javascript">
+    let isspeaking=false;
+    function speak(){
+        const content=document.getElementsByTagName("body")[0].innerText;
+        speech=new SpeechSynthesisUtterance();
+        speech.text=content;
+        speech.lang="zh-CN";
+        speech.rate=1;
+        speech.volumn=1;
+        isspeaking=true;
+        window.speechSynthesis.speak(speech);
+    }
+    function stopspeak(){
+        if(isspeaking) window.speechSynthesis.cancel();
+    }
+    window.addEventListener("beforeunload",stopspeak);
+</script>
 {% endblock %}
 
 <title>{% block title %}条码管理页面{% endblock %}</title>
@@ -42,6 +59,15 @@
                 <li class="nav-item"><a class="nav-link active" href="{{ url_for('allusers') }}"><i class="fas fa-users"></i>家庭成员</a></li>
                 <li class="nav-item"><a class="nav-link active" href="{{ url_for('myinfopage') }}"><i class="fas fa-user"></i>我的</a></li>
                 <li class="nav-item"><a class="nav-link active" href="{{ url_for('statistics') }}"><i class="fas fa-bar-chart"></i>数据统计</a></li>
+                <!-- 测试内容
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="servicesDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fas fa-commenting"></i>页面朗读</a>
+                    <ul class="dropdown-menu" aria-labelledby="servicesDropdown">
+                        <li><a class="dropdown-item" onclick="speak()">朗读页面内容</a></li>
+                        <li><a class="dropdown-item" onclick="stopspeak()">停止页面朗读</a></li>
+                    </ul>
+                </li>
+                -->
                 <li class="nav-item"><a class="nav-link active" href="{{ url_for('generate_code') }}"><i class="fas fa-barcode"></i>生成条码</a></li>
             </ul>
         </div>

@@ -2,7 +2,7 @@ flask
 flask-mail
 bootstrap-flask
 flask-sqlalchemy
-barcode
+python-barcode
 pillow
 flask-wtf
 pygal
@@ -10,3 +10,5 @@ email_validator
 uuid
 flask-apscheduler
 platform
+fuzzywuzzy
+pyttsx3

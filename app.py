@@ -13,12 +13,13 @@ from itsdangerous import TimedSerializer as Serializer
 from flask_mail import Mail,Message
 from functools import cmp_to_key
 import sys
-#import threading
+import threading
 import pygal
 import uuid
 import barcode
 from barcode.writer import ImageWriter
 #import platform
+import pyttsx3
 from fuzzywuzzy import process,fuzz
 from werkzeug.security import generate_password_hash,check_password_hash
 
@@ -91,6 +92,7 @@ code_place=""
 code_name=""
 time_stamp=""
 relist={}
+isreading=False
 if not os.path.exists(os.path.join(basedir,"data.sqlite")):
     with app.app_context():
         db.create_all()
@@ -108,6 +110,7 @@ def root():
     ii=Book.query.all()
     iii=[]
     relist1=[]
+    
     def compare(x,y):
         if x.searchtimes < y.searchtimes:
             return 1
@@ -115,20 +118,24 @@ def root():
             return -1
         else:
             return 0
+    
     ii.sort(key=cmp_to_key(compare))
     for i in range(3):
         try:
             iii.append(ii[i])
         except:
             break
+    
     for i in iii:
         if i.type=="物品":
             container_search=Book.query.filter_by(id=i.place).first()
+            # 修复：检查 container_search 是否为 None
+            place_name = container_search.name if container_search else "未知容器"
             ret={}
             ret["id"]=i.id
             ret["name"]=i.name
             ret["type"]=i.type
-            ret["place"]=container_search.name
+            ret["place"]=place_name
             ret["timestamp"]=i.timestamp
             ret["belong"]=i.belong
             ret["imgdire"]=i.imgdire
@@ -143,6 +150,7 @@ def root():
             ret["belong"]=i.belong
             ret["imgdire"]=i.imgdire
             relist1.append(ret)
+    
     if form.validate_on_submit():
         code_num=form.code_num.data
         caption="请扫描条码"
@@ -153,6 +161,7 @@ def root():
         time_stamp=""
         ll=form.code_num.data.split()
         ll=[i for i in ll if i!=""]
+        
         for i in ll:
             book1=Book.query.all()
             book=[]
@@ -160,29 +169,40 @@ def root():
             for j in book1:
                 book.append(j.id)
                 book_name.append(j.name)
+            
             result_id=process.extractOne(form.code_num.data,book,scorer=fuzz.WRatio)
             result_name=process.extractOne(form.code_num.data,book_name,scorer=fuzz.WRatio)
+            
             if result_id[1]>result_name[1]:
                 book=Book.query.filter_by(id=result_id[0]).first()
                 book_name=None
             else:
                 book_name=Book.query.filter_by(name=result_name[0]).all()
                 book=None
+            
             if book is None:
                 if len(book_name)==0:
                     relist["无搜索结果"]=("","","","")
                 else:
                     for j in book_name:
+                        # 修复：检查 j.place 是否存在，以及 container_search 是否为 None
+                        if j.type == "物品" and j.place:
+                            container_search=Book.query.filter_by(id=j.place).first()
+                            place_name = container_search.name if container_search else "未知容器"
+                        else:
+                            place_name = ""
+                        
                         j.searchtimes+=1
                         db.session.add(j)
                         db.session.commit()
-                        relist[j.id]=(j.type,j.name,j.place,j.timestamp,j.belong,j.imgdire)
+                        relist[j.id]=(j.type,j.name,place_name,j.timestamp,j.belong,j.imgdire)
             elif book is not None:
-                if book.type=="物品":
+                if book.type=="物品" and book.place:
                     container=Book.query.filter_by(id=book.place).first()
-                    code_place=container.name
+                    code_place=container.name if container else "未知容器"
                 else:
                     code_place=""
+                
                 code_num=form.code_num.data
                 form.code_num.data=""
                 caption="搜索词条"+code_num+"的搜索结果"
@@ -195,12 +215,44 @@ def root():
                 db.session.add(book)
                 db.session.commit()
                 relist[book.id]=(code_type,code_name,code_place,time_stamp,belong,imgdire)
+        
         return redirect(url_for("root"))
+    
     return render_template("index.html",\
                            caption=caption,
                            form=form,
                            relist=relist,
                            relist1=relist1)
+
+def readsomething(readstring):
+    engine=pyttsx3.init()
+    engine.say(readstring)
+    engine.runAndWait()
+
+@app.route("/speakitem/<code_number>")
+def speakitem(code_number):
+    book=Book.query.filter_by(id=code_number).first()
+    if book is None:
+        pass
+    else:
+        if book.type=="容器":
+            count=0
+            items=Book.query.filter_by(place=book.id).all()
+            itemstring=""
+            for i in items:
+                itemstring+=i.name+"、"
+                count+=1
+            readstring="现在正在朗读容器"+book.name+"，它属于"+book.belong+"，容器里的物品有："+itemstring+"总共"+str(count)+"件物品。"
+            if not isreading:
+                thread=threading.Thread(target=lambda:readsomething(readstring))
+                thread.start()
+        else:
+            container=Book.query.filter_by(id=book.place).first()
+            readstring="现在朗读物品"+book.name+"，它属于"+book.belong+"，存放在"+container.name+"容器当中。"
+            if not isreading:
+                thread=threading.Thread(target=lambda:readsomething(readstring))
+                thread.start()
+    return redirect(url_for("root"))
 
 @app.route("/addcode",methods=["POST","GET"])
 @login_required
@@ -306,7 +358,10 @@ def delete(code_number):
                 flag=True
                 break
         if not flag:
-            os.remove(os.path.join(basedir,"static\\"+book.imgdire))
+            try:
+                os.remove(os.path.join(basedir,"static\\"+book.imgdire))
+            except:
+                pass
             db.session.delete(book)
             db.session.commit()
             caption="请扫描条码"
@@ -318,7 +373,10 @@ def delete(code_number):
             flash("移除成功！")
             return redirect(url_for("root"))
     else:
-        os.remove(os.path.join(basedir,"static\\"+book.imgdire))
+        try:
+            os.remove(os.path.join(basedir,"static\\"+book.imgdire))
+        except:
+            pass
         db.session.delete(book)
         db.session.commit()
         caption="请扫描条码"
@@ -330,6 +388,7 @@ def delete(code_number):
         flash("移除成功！")
         return redirect(url_for("root"))
     return redirect(url_for("root"))
+
 @app.route("/edit/<code_number>",methods=["POST","GET"])
 def edit(code_number):
     book=Book.query.filter_by(id=code_number).first()
