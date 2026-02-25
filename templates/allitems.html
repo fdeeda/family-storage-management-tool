@@ -1,24 +1,79 @@
 {% extends "base.html" %}
 
 {% block page_content %}
+<script lang="javascript" src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+
 <h1>所有物品</h1>
 <hr>
-    {% set count=0 %}
-    {% for i in data %}
-        {% if i["type"]=="容器" %}
-                    <h3>{{ i["name"] }}</h3>
-                    <ul>
-                        {% for j in data %}
-                                {% if j["type"]=="物品" and j["place"]==i["id"] %}
-                                    <li>
-                                        <a href="{{ url_for('detail_a',code_number=j['id']) }}"><h4>{{ j["name"] }}</h4></a>
-                                        <img src="{{ url_for('static',filename=j['imgdire']) }}" style="width: 200px;height: auto;" alt="暂无照片">
-                                    </li>
-                                {% endif %}
-                        {% endfor %}
-                    </ul>
-                <td>
-        {% endif %}
-    {% endfor %}
-    </table>
+<div id="treeview" style="height: 100%; width: 100%;"></div>
+<script lang="javascript">
+    let chart=echarts.init(document.getElementById("treeview"));
+    const initdata={{ data|safe }};
+    const option={
+        tooltip:{
+            trigger:"item"
+        },
+        series:{
+            type:"tree",
+            data:[initdata],
+            symbol:"circle",
+            symbolSize:12,
+            orient:"vertical",
+            expandAndCollapse:false,
+            initialTreeDepth:3,
+        },
+        //下方样式配置感谢deepseek协助
+        // 节点标签配置
+        label: {
+            show: true,                     // 显示标签
+            position: 'left',                // 标签位置
+            fontSize: 14,                    // 字体大小
+            color: '#333',                    // 字体颜色
+            formatter: function(params) {
+                return params.name;          // 显示节点名称
+            }
+        },
+        
+        // 叶子节点标签配置
+        leaves: {
+            label: {
+                show: true,
+                position: 'right',
+                fontSize: 14,
+                color: '#666'
+            }
+        },
+        
+        // 连接线样式
+        lineStyle: {
+            color: '#999',
+            width: 1.5,
+            curveness: 0.5,                  // 曲线程度
+            type: 'solid'                     // 实线
+        },
+        
+        // 节点样式
+        itemStyle: {
+            color: '#5470c6',                 // 节点颜色
+            borderColor: '#fff',               // 边框颜色
+            borderWidth: 2                      // 边框宽度
+        },
+        
+        // 动画
+        animation: true,
+        animationDuration: 1000,
+        animationEasing: 'cubicOut'
+    };
+    //deeepseek协助完成内容到此为止
+
+    chart.setOption(option);
+    //点击节点跳转
+    chart.on("click",function(params){
+        window.location=params.value;
+    })
+    //页面尺寸响应式设计
+    window.addEventListener("resize",()=>{
+        chart.resize();
+    })
+</script>
 {% endblock %}

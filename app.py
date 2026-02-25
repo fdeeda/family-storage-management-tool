@@ -19,6 +19,7 @@ import uuid
 import barcode
 from barcode.writer import ImageWriter
 #import platform
+import json
 import pyttsx3
 from fuzzywuzzy import process,fuzz
 from werkzeug.security import generate_password_hash,check_password_hash
@@ -318,6 +319,7 @@ def addcodepage():
             flash(f"条码{form.code_num.data}已存在，添加失败！")
             return redirect(url_for("addcodepage"))
         flash("添加成功！")
+        return redirect(url_for("addcodepage"))
     return render_template("addcodepage.html",form=form)
 
 @app.route("/temp/<filename>")
@@ -466,20 +468,21 @@ def cleanpage():
     return redirect(url_for("root"))
 
 @app.route("/allitems")
+#绘制树状图
 def allitems():
-    allitem=Book.query.all()
-    retlist=[]
-    for i in allitem:
-        ret={}
-        ret["id"]=i.id
-        ret["name"]=i.name
-        ret["type"]=i.type
-        ret["timestamp"]=i.timestamp
-        ret["place"]=i.place
-        ret["imgdire"]=i.imgdire
-        ret["belong"]=i.belong
-        retlist.append(ret)
-    return render_template("allitems.html",data=retlist)
+    allcontainers=Book.query.filter_by(type="容器").all()
+    retlist={
+        "name":"家",
+        "value":"#",
+        "children":[]
+    }
+    for container in allcontainers:
+        allbelongitems=Book.query.filter_by(type="物品",place=container.id).all()
+        retlist["children"].append({"name":container.name,"value":url_for("detail",code_number=container.id),"children":[]})
+        for item in allbelongitems:
+            #此处很复杂，防止以后忘了：根节点“家” → 查询容器 → 添加容器下属物品进入子节点
+            retlist["children"][retlist["children"].index({"name":container.name,"value":url_for("detail",code_number=container.id),"children":[]})]["children"].append({"name":item.name,"value":url_for("detail_a",code_number=item.id)})
+    return render_template("allitems.html",data=json.dumps(retlist))
 
 @app.route("/allusers")
 def allusers():
