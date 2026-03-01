@@ -9,6 +9,5 @@ pygal
 email_validator
 uuid
 flask-apscheduler
-platform
 fuzzywuzzy
 pyttsx3

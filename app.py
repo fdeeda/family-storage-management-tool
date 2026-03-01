@@ -19,6 +19,7 @@ import uuid
 import barcode
 from barcode.writer import ImageWriter
 #import platform
+import shutil
 import json
 import pyttsx3
 from fuzzywuzzy import process,fuzz
@@ -285,7 +286,7 @@ def addcodepage():
                             savepath=os.path.join(basedir,"static")
                             savepath1=os.path.join(basedir,"_internal","static")
                             form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
-                            form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
+                            shutil.copy2(os.path.join(savepath,extraname+form.img.data.filename),os.path.join(savepath1,extraname+form.img.data.filename))
                             newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place=form.code_place.data,timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
                             db.session.add(newbook)
                             db.session.commit()
@@ -293,8 +294,8 @@ def addcodepage():
                             newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place=form.code_place.data,timestamp=nowtime,belong=current_user.username,imgdire="")
                             db.session.add(newbook)
                             db.session.commit()
-                    except:
-                        flash("输入出错，请检查！")
+                    except Exception as e:
+                        print(e)
             elif form.code_type.data=="容器":
                 existing_container=Book.query.filter_by(id=form.code_num.data).first()
                 if existing_container is None:
@@ -304,7 +305,7 @@ def addcodepage():
                         savepath=os.path.join(basedir,"static")
                         savepath1=os.path.join(basedir,"_internal","static")
                         form.img.data.save(os.path.join(savepath,extraname+form.img.data.filename))
-                        form.img.data.save(os.path.join(savepath1,extraname+form.img.data.filename))
+                        shutil.copy2(os.path.join(savepath,extraname+form.img.data.filename),os.path.join(savepath1,extraname+form.img.data.filename))
                         newbook=Book(id=form.code_num.data,name=form.code_name.data,type=form.code_type.data,place="",timestamp=nowtime,belong=current_user.username,imgdire=extraname+form.img.data.filename)
                         db.session.add(newbook)
                         db.session.commit()

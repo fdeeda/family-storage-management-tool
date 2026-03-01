@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files,collect_submodules,collect_dynamic_libs
 import sys
 
 current_dir = os.getcwd()
@@ -30,6 +30,7 @@ data_files.append((os.path.join(sys.prefix, 'Lib/site-packages/flask_bootstrap/t
 data_files.append((os.path.join(sys.prefix, 'Lib/site-packages/pygal/css'), 
          'pygal/css'))
 
+
 a = Analysis(
     ['app.py'],
     pathex=[str(current_dir)],
@@ -38,7 +39,13 @@ a = Analysis(
     hiddenimports=[
         "code_generate",
         "forms",
-        "database"
+        "database",
+        "comtypes",
+        "comtypes.client",
+        "comtypes.client._events",
+        "comtype.client._codegen",
+        "comtype.client.dynamic",
+        "comtypes.persist"
     ],
     hookspath=[],
     hooksconfig={},
