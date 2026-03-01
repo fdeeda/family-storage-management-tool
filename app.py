@@ -63,10 +63,7 @@ class CustomWriter(ImageWriter):
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
         font_path=""
-        if sys.platform=="win32":
-            font_path="C:\\Windows\\Fonts\\arial.ttf"
-        else:
-            font_path = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
+        font_path=os.path.join(basedir,"msyh.ttc")
         self.font_path=font_path
 
 
@@ -479,9 +476,10 @@ def allitems():
     for container in allcontainers:
         allbelongitems=Book.query.filter_by(type="物品",place=container.id).all()
         retlist["children"].append({"name":container.name,"value":url_for("detail",code_number=container.id),"children":[]})
+        current_idx=retlist["children"].index({"name":container.name,"value":url_for("detail",code_number=container.id),"children":[]})
         for item in allbelongitems:
             #此处很复杂，防止以后忘了：根节点“家” → 查询容器 → 添加容器下属物品进入子节点
-            retlist["children"][retlist["children"].index({"name":container.name,"value":url_for("detail",code_number=container.id),"children":[]})]["children"].append({"name":item.name,"value":url_for("detail_a",code_number=item.id)})
+            retlist["children"][current_idx]["children"].append({"name":item.name,"value":url_for("detail_a",code_number=item.id)})
     return render_template("allitems.html",data=json.dumps(retlist))
 
 @app.route("/allusers")
