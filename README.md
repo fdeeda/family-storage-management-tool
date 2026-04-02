@@ -110,7 +110,7 @@ email-validator>=1.1.0
 python app.py
 ```
 
-启动后，在浏览器中访问：`http://127.0.0.1:5000/`
+启动后，在浏览器中访问：`http://127.0.0.1:5000/`或`http://192.168.x.x:5000/`
 
 ## 页面功能说明
 
@@ -159,7 +159,7 @@ class Config:
 
 ### 二维码生成
 
-使用`code_generate.py`模块可以生成物品二维码：
+使用`code_generate.py`模块可以生成物品条形码（注意！该功能在维护中，不稳定）：
 
 ```python
 from code_generate import generate
@@ -186,16 +186,6 @@ generate()
 
 - **项目地址**：https://gitee.com/wang-xiahua/family-storage-management-tool
 - **问题反馈**：如有问题请在项目 Issues 页面提交
-
-## 更新日志
-
-### v1.0.0 (初始版本)
-- ✨ 基础用户认证功能
-- ✨ 完整的物品CRUD操作
-- ✨ 二维码生成功能
-- ✨ 用户管理功能
-- ✨ 邮件通知功能
-- ✨ 数据统计功能
 
 ---
 
