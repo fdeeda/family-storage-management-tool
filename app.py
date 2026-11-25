@@ -48,8 +48,8 @@ app.config.update(
     MAIL_SERVER='smtp.163.com',  
     MAIL_PORT=587,  
     MAIL_USE_SSL=True,  
-    MAIL_USERNAME='notehelper2023@163.com',  
-    MAIL_PASSWORD='JNKDTESOWFHPKTCA'
+    MAIL_USERNAME='xxx',  
+    MAIL_PASSWORD='xxx'
 )
 mail=Mail(app)
 @login_manager.user_loader
